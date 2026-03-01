@@ -1,0 +1,37 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+	<title>Sistema de Gerenciamento de Unidades de Pronto
+		Atendimento</title>
+	<h:outputStylesheet library="css" name="style.css" />
+</h:head>
+<h:body>
+	<div id="cabecalho">
+		<h:graphicImage library="imagens" name="logoUPA.png" id="logoCompany" />
+		<div id="usuarioLogado">
+			<h:form rendered="#{not empty loginBean.usuario.login}">
+				<h:outputText value="Logado como: #{loginBean.usuario.login}"></h:outputText>
+				<h:commandLink value="Sair" action="#{loginBean.logout}"></h:commandLink>
+			</h:form>
+		</div>
+	</div>
+	<div id="conteudo">
+		<h:form rendered="#{not empty loginBean.usuario.login}">
+			<p:menubar>
+				<p:menuitem value="Medicos" url="medico.xhtml"></p:menuitem>
+				<p:submenu label="Pacientes">
+					<p:menuitem value="Cadastro" url="paciente.xhtml"></p:menuitem>
+					<p:menuitem value="Listagem Pacientes" url="listapacientes.xhtml"></p:menuitem>
+				</p:submenu>
+			</p:menubar>
+		</h:form>
+		<ui:insert name="corpo" />
+	</div>
+	<div id="rodape">Copyright 2021. Todos os Direitos reservados a
+		João Vinicius</div>
+</h:body>
+</html>

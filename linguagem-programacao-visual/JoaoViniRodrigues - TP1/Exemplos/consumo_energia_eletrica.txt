@@ -1,0 +1,45 @@
+Consumo De Energia Elétrica em KWh
+Consumo De 2016
+Mês ; KWh
+Janeiro ; 250
+Fevereiro ; 260
+Março ; 240
+Abril ; 270
+Maio ; 295
+Junho ; 320
+Julho ; 320
+Agosto ; 290
+Setembro ; 270
+Outubro ; 320
+Novembro ; 260
+Dezembro ; 300
+
+Consumo De 2017
+Mês ; Valor
+Janeiro ; 250
+Fevereiro ; 10
+Março ; 295
+Abril ; 340
+Maio ; 295
+Junho ; 360
+Julho ; 360
+Agosto ; 380
+Setembro ; 370
+Outubro ; 280
+Novembro ; 340
+Dezembro ; 275
+
+Consumo De 2018
+Mês ; Valor
+Janeiro ; 340
+Fevereiro ; 280
+Março ; 295
+Abril ; 340
+Maio ; 295
+Junho ; 340
+Julho ; 365
+Agosto ; 250
+Setembro ; 380
+Outubro ; 320
+Novembro ; 370
+Dezembro ; 350

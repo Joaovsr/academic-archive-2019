@@ -1,0 +1,20 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:p="http://primefaces.org/ui">
+
+<ui:composition template="/_template.xhtml">
+	<h:outputScript name="jsf.js" library="javax.faces" target="head"></h:outputScript>
+	<ui:define name="corpo">
+		<h2>Lista Pacientes</h2>
+		<p:dataTable value="#{listaPacientesBean.pacientes}" var="paciente"
+			paginator="true" rows="5">
+			<p:column headerText="Nome"> #{paciente.nome}</p:column>
+			<p:column headerText="CPF"> #{paciente.cpf}</p:column>
+
+		</p:dataTable>
+
+	</ui:define>
+</ui:composition>
+</html>

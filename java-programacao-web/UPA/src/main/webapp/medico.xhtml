@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:p="http://primefaces.org/ui">
+
+<ui:composition template="/_template.xhtml">
+	<ui:define name="corpo">
+
+
+		<h:outputScript name="jsf.js" library="javax.faces" target="head"></h:outputScript>
+
+		<h:form id="cadastro">
+			<p:messages styleClass="erros"></p:messages>
+			<h2>
+				<h:outputText value="Novo Médico"
+					rendered="#{empty medicoBean.medico.id}" />
+				<h:outputText value="Editar Médico"
+					rendered="#{not empty medicoBean.medico.id}" />
+			</h2>
+			<fieldset>
+				<legend>Dados do médico</legend>
+				<h:outputLabel value="CRM:" for="crm" />
+				<p:inputText id="crm" value="#{medicoBean.medico.crm}" />
+				<h:outputLabel value="Nome:" for="nome" />
+				<p:inputText id="nome" value="#{medicoBean.medico.nome}" />
+				<h:outputLabel value="Telefone:" for="tel" />
+				<p:inputMask id="tel" value="#{medicoBean.medico.telefone}"
+					mask="9-999999999" />
+				<h:outputLabel value="Especialidade:" for="area" />
+				<p:inputTextarea id="area" value="#{medicoBean.medico.area}" />
+				<h:outputLabel value="Salário:" for="salario" />
+				<p:inputText id="salario" value="#{medicoBean.medico.salario}"
+					required="true" requiredMessage="Sálario Obrigatório"
+					validatorMessage="O valor mínimo é R$0.50">
+					<f:validateDoubleRange minimum="0.50" />
+				</p:inputText>
+				<h:commandButton value="Gravar" action="#{medicoBean.grava}">
+					<f:ajax execute="@form" render=":cadastro :lista"></f:ajax>
+				</h:commandButton>
+				<h:commandButton value="Cancelar" action="#{medicoBean.cancela}">
+					<f:ajax render=":cadastro"></f:ajax>
+				</h:commandButton>
+			</fieldset>
+		</h:form>
+		<h:form id="lista">
+			<h2>Listagem de Médicos</h2>
+			<h:dataTable value="#{medicoBean.medicos}" var="medico"
+				styleClass="dados" rowClasses="impar,par">
+				<h:column>
+					<f:facet name="header">Nome</f:facet>
+					#{medico.nome}
+				</h:column>
+				<h:column>
+					<f:facet name="header">CRM</f:facet>
+					#{medico.crm}
+				</h:column>
+				<h:column>
+					<f:facet name="header">Telefone</f:facet>
+					#{medico.telefone}
+				</h:column>
+				<h:column>
+					<f:facet name="header">Especialiadade</f:facet>
+					#{medico.area}
+				</h:column>
+				<h:column>
+					<f:facet name="header">Salário</f:facet>
+				#{medico.salario}
+				</h:column>
+				<h:column>
+					<f:facet name="header">Ações</f:facet>
+					<h:commandLink value="Alterar" styleClass="btn">
+						<f:setPropertyActionListener value="#{medico}"
+							target="#{medicoBean.medico}" />
+						<f:ajax render=":cadastro"></f:ajax>
+					</h:commandLink>
+					<h:commandLink action="#{medicoBean.remove(medico)}"
+						value="Remover" styleClass="btn btn-danger">
+						<f:ajax render="@form"></f:ajax>
+					</h:commandLink>
+				</h:column>
+			</h:dataTable>
+		</h:form>
+	</ui:define>
+</ui:composition>
+
+</html>

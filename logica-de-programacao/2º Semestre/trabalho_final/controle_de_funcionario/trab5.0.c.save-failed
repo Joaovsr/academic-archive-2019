@@ -1,0 +1,1440 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <string.h>
+#include <locale.h>
+/**--------------------------STRUCTS----------------------*/
+typedef struct
+{
+  long int id,id_departamento;
+  int numero;
+  char matricula[10],nome[60],data_nascimento[11],CPF[12],rua[40],bairro[30],complemento[30],cidade[40],uf[3],CEP[9],email[40];
+  float salario;
+}funcionario;
+typedef struct
+{
+  long int id_funcionario,id_departamento;
+  char data[11];
+}historico_funcionario;
+typedef struct
+{
+  long int id,id_gerente;
+  char nome[40],sigla[10];
+  unsigned short int ramal;
+}departamento;
+typedef struct
+{
+  long int id_departamento,id_gerente;
+  char data[11];
+}historico_departamento;
+typedef struct
+{
+  long int id_funcionario;
+  float salario;
+  unsigned short int mes,ano;
+}historico_salario;
+/**-------------------------------------------------------*/
+/**------------------FUNÇOES COMPLEMENTARES---------------*/
+void retirar_enter(char s[])
+{
+  if(s[strlen(s)-1]=='\n')
+    s[strlen(s)-1]='\0';
+}
+int verificar_data(char *data)
+{
+  /*return 0; Caso data inválido*/
+  /*return 1; Caso data válido*/
+  int d[3],i;
+  char *tokens;
+  if(strlen(data)!=10)
+    return 0;
+  for(i=0;data[i]!='\0';i++)
+  {
+    if(i==2 || i==5)
+    {
+      if(data[i]!='/')
+        return 0;
+    }
+    else
+      if(data[i]<'0' || data[i]>'9')
+        return 0;
+  }
+  tokens = strtok(data,"/");
+  i=0;
+  while(tokens!=NULL)
+  {
+    d[i]=atoi(tokens);
+    i++;
+    tokens = strtok(NULL,"/");
+  }
+  if(d[2]<=1960 && d[1]<=6 && d[0]<=20)
+    return 0;
+  if(d[0]==0)
+    return 0;
+  switch(d[1]){
+    case 1:;
+    case 3:;
+    case 5:;
+    case 7:;
+    case 8:;
+    case 10:;
+    case 12:
+      if(d[0]>31)
+        return 0;
+      else
+        return 1;
+    case 4:;
+    case 6:;
+    case 9:;
+    case 11:
+      if(d[0]>30)
+        return 0;
+      else
+        return 1;
+    case 2:
+       /*verificando se o ano é bissexto*/
+       if(((d[2]%4==0) && (d[2]%100!=0))||(d[2]%400==0))
+       {
+         if(d[0]>29)
+           return 0;
+         else
+           return 1;
+       }
+       else
+       {
+         if(d[0]>28)
+           return 0;
+         else
+           return 1;
+       }
+    default:
+        return 0;
+  }
+
+}
+int validar_ramal (char ramal[])
+{
+  /*return 1; Caso Ramal inválido*/
+  /*return -1; Caso Ramal válido*/
+  int i;
+    for(i=0;ramal[i]!='\n';i++)
+      if (isdigit (ramal[i])==0)
+        return 1;
+    return -1;
+}
+int validar_cpf(char cpf[])
+{
+  int i, j, digito1 = 0, digito2 = 0;
+    if(strlen(cpf) != 11)
+        return 0;
+    else if((strcmp(cpf,"00000000000") == 0) || (strcmp(cpf,"11111111111") == 0) || (strcmp(cpf,"22222222222") == 0) ||
+            (strcmp(cpf,"33333333333") == 0) || (strcmp(cpf,"44444444444") == 0) || (strcmp(cpf,"55555555555") == 0) ||
+            (strcmp(cpf,"66666666666") == 0) || (strcmp(cpf,"77777777777") == 0) || (strcmp(cpf,"88888888888") == 0) ||
+            (strcmp(cpf,"99999999999") == 0))
+        return 0; //se o CPF tiver todos os números iguais ele é inválido.
+    else
+    {
+        //digito 1---------------------------------------------------
+        for(i = 0, j = 10; i < strlen(cpf)-2; i++, j--) ///multiplica os números de 10 a 2 e soma os resultados dentro de digito1
+            digito1 += (cpf[i]-48) * j;
+        digito1 %= 11;
+        if(digito1 < 2)
+            digito1 = 0;
+        else
+            digito1 = 11 - digito1;
+        if((cpf[9]-48) != digito1)
+            return 0; ///se o digito 1 não for o mesmo que o da validação CPF é inválido
+        else
+        //digito 2--------------------------------------------------
+        {
+            for(i = 0, j = 11; i < strlen(cpf)-1; i++, j--) ///multiplica os números de 11 a 2 e soma os resultados dentro de digito2
+                    digito2 += (cpf[i]-48) * j;
+        digito2 %= 11;
+        if(digito2 < 2)
+            digito2 = 0;
+        else
+            digito2 = 11 - digito2;
+        if((cpf[10]-48) != digito2)
+            return 0; ///se o digito 2 não for o mesmo que o da validação CPF é inválido
+        }
+    }
+    return 1;
+}
+int verificar_nome(char nome[])
+{
+  /*return 1; Caso campo inválido*/
+  /*return 0; Caso campo válido*/
+  if ((strlen(nome)==0) || (strcmp(nome,"0")==0))
+    return 1;
+  else
+    return 0;
+}
+/**-------------------------------------------------------*/
+/**-----------------------FUNÇÕES BASE--------------------*/
+int pesquisar_departamento(FILE *a, int id)
+{
+  int posicao=0;
+  departamento rd;
+  fseek(a,0,SEEK_SET);
+  /*rewind(a);*/
+  while(fread(&rd,sizeof(departamento),1,a)==1)
+  {
+    if(rd.id==id)
+      return posicao;
+    else
+      posicao++;
+  }
+  return -1;
+}
+int pesquisar_funcionario(FILE *a, char mat[])
+{
+  int posicao=0;
+  funcionario rf;
+  fseek(a,0,SEEK_SET);
+  /*rewind(a);*/
+  while(fread(&rf,sizeof(funcionario),1,a)==1)
+  {
+    if(strcmp(rf.matricula,mat)==0)
+      return posicao;
+    else
+      posicao++;
+  }
+  return -1;
+}
+int pesquisar_id_funcionario(FILE *a, long id)
+{
+  int posicao=0;
+  funcionario rf;
+  fseek(a,0,SEEK_SET);
+  /*rewind(a);*/
+  while(fread(&rf,sizeof(funcionario),1,a)==1)
+  {
+    if(rf.id==id)
+      return posicao;
+    else
+      posicao++;
+  }
+  return -1;
+}
+void cadastrar_departamento(FILE *a,FILE *b,FILE *c)
+{
+  int sair,achou,ger,teste;
+  long id;
+  /*unsigned short int ramal;*/
+  char ramal[10],data[15];
+  departamento rd;
+  funcionario rf;
+  historico_departamento hd;
+  do
+  {
+    printf("\n***********CADASTRO DEPARTAMENTO************\n");
+
+    fseek(b,0,SEEK_END);
+    rd.id=ftell(b)/sizeof(departamento)+1;
+    printf("\nDepartamento código %ld",rd.id+1);
+
+    do
+    {
+      printf("\nNome do Departamento :");
+      setbuf(stdin,NULL);
+      fgets(rd.nome,40,stdin);
+      retirar_enter(rd.nome);
+      if (verificar_nome(rd.nome)==1)
+        printf("\nCampo nome não pode estar vazio");
+    }while(verificar_nome(rd.nome)==1);
+
+    fseek(a,0,SEEK_END);
+    /* ftell retorna o número de bytes do início do arquivo
+    até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+    a expressão ftell(ad)/sizeof(departamento) representa o
+    nímero de registros do arquivo*/
+    if(ftell(a)/sizeof(funcionario)!=0)
+    {
+      printf("\n*********Funcionários Cadastrados********\n");
+      printf("Código\tNome");
+      rewind(a);
+      while(fread(&rf,sizeof(funcionario),1,a)==1)
+        printf("\n%ld\t%s",rf.id,rf.nome);
+      do
+      {
+        printf("\n\nEscolha o id do gerente :");
+        scanf("%ld",&rd.id_gerente);
+        if (pesquisar_id_funcionario(a,rd.id_gerente)==-1)
+          printf(("\nEscolha um funcionario da lista"));
+      }while (pesquisar_id_funcionario(a,rd.id_gerente)==-1);
+      fseek(c,0,SEEK_END);
+      hd.id_departamento=rd.id;
+      hd.id_gerente=rd.id_gerente;
+    }
+    else
+      printf("\nNão há funcionários disponiveis para ser gerente!");
+
+    printf("\nSigla do departamento : ");
+    setbuf(stdin,NULL);
+    fgets(rd.sigla,10,stdin);
+    retirar_enter(rd.sigla);
+      /*validar ramal*/
+      do
+      {
+        printf("\nNúmero do ramal : ");
+        setbuf(stdin,NULL);
+        fgets(ramal,10,stdin);
+        if(validar_ramal(ramal)==1)
+          printf("\nDigite somente números");
+      }while(validar_ramal(ramal)==1);
+      rd.ramal = atoi(ramal);
+      printf("\nRamal número %hu",rd.ramal);
+      setbuf(stdin,NULL);
+      /*do
+      {
+        printf("\n\nInforme a data : ");
+        setbuf(stdin,NULL);
+        fgets(data,11,stdin);
+        retirar_enter(data);
+        if(verificar_data(data)==0)
+          printf("\nData inválida");
+      }while(verificar_data(data)==0);*/
+      strcpy(hd.data,data);
+      printf("\n\nInforme a data : ");
+      setbuf(stdin,NULL);
+      fgets(data,15,stdin);
+      retirar_enter(data);
+      while(verificar_data(data)!=1)
+      {
+        printf("\nData Inválida !!!");
+        printf("\nInforme uma data válida : ");
+        setbuf(stdin,NULL);
+        fgets(data,15,stdin);
+        retirar_enter(data);
+      }
+      fseek(c,0,SEEK_END);
+      fwrite(&hd,sizeof(historico_departamento),1,c);
+      fflush(c);
+      fseek(b,0,SEEK_END);
+      fwrite(&rd,sizeof(departamento),1,b);
+      fflush(b);
+
+      printf("\n*****************************************\n");
+      printf("\nCadastrar novo departamento: 1- Continuar 2- Sair : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+  }while(sair !=1);
+}
+void cadastrar_funcionario(FILE *a,FILE *b)
+{
+  int sair,achou,posicao;
+  long id;
+  char mat[10],cpf[20],aux[10],data[15],numero[20],nome[60];
+  funcionario rf;
+  departamento rd;
+  /*verificando se o arquivo está vazio*/
+  fseek(b,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(b)/sizeof(departamento)==0)
+    printf("\n\nNão há nenhum departamento cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\n*************************************************************\n");
+      printf("\t******************CADASTRO DE FUNCIONÁRIO********************\n");
+      fseek(a,0,SEEK_END);
+      rd.id=ftell(a)/sizeof(funcionario)+1;
+      printf("\nFuncionário código %ld",rd.id+1);
+      do
+      {
+        printf("\nMatrícula:");
+        setbuf(stdin,NULL);
+        fgets(mat,10,stdin);
+        retirar_enter(mat);
+        if(pesquisar_funcionario(a,mat)!=-1)
+          printf("\nMatrícula repetida !!!");
+      }while (pesquisar_funcionario(a,mat)!=-1);
+      strcpy(rf.matricula,mat);
+      do{}while(verificar_nome(nome)==)
+      printf("\nNome do funcionário:");
+      fgets(rf.nome,60,stdin);
+      retirar_enter(rf.nome);
+      while(strlen(rf.nome)==0)
+      {
+        printf("\nCampo nome vazio !!!");
+        printf("\nForneça o nome do funcionário :");
+        setbuf(stdin,NULL);
+        fgets(rf.nome,60,stdin);
+        retirar_enter(rf.nome);
+      }
+      //setbuf(stdin,NULL);
+      //fflush(stdin);
+      printf("\nData de nascimento :");
+    //  setbuf(stdin,NULL);
+     //  fgets(data,15,stdin);
+     //   retirar_enter(data);
+      //  fgets(rf.data_nascimento,11,stdin);
+      scanf("%s",&rf.data_nascimento);
+      retirar_enter(rf.data_nascimento);
+      while(verificar_data(rf.data_nascimento)!=1)
+      {
+        printf("\nData de nascimento inválida !!!");
+        /* printf("%d",strlen(rf.data_nascimento));*/
+        printf("\nInforme uma data válida :");
+        setbuf(stdin,NULL);
+                  //  fgets(rf.data_nascimento,11,stdin);
+                    //retirar_enter(data);
+        scanf("%s",&rf.data_nascimento);
+        retirar_enter(rf.data_nascimento);
+      }
+      fflush(stdin);
+      printf("\nCPF :");
+      setbuf(stdin,NULL);
+      fgets(cpf,20,stdin);
+      retirar_enter(cpf);
+      while(validar_cpf(cpf)==0)
+      {
+        printf("\nCPF INVÁLIDO !!!");
+        printf("\nForneça o CPF corretamente:");
+        setbuf(stdin,NULL);
+        fgets(cpf,20,stdin);
+        retirar_enter(cpf);
+      }
+      strcpy(rf.CPF,cpf);
+      do
+      {
+        printf("\nDepartamentos Cadastrados\n");
+        printf("----------------------------------------\n");
+        printf("Código\tNome");
+        rewind(b);/*posicionando no início do arquivo*/
+        while(fread(&rd,sizeof(departamento),1,b)==1)
+          printf("\n%ld\t%s",rd.id,rd.nome);
+        printf("\n\nCódigo do departamento:");
+        scanf("%ld",&rf.id_departamento);
+        achou=pesquisar_departamento(b,rf.id_departamento);
+        if(achou==-1)
+          printf("\nCódigo de Departamento Inexistente!!");
+      }while(achou==-1);
+      printf("\nSalário : ");
+      scanf("%f",&rf.salario);
+      while(rf.salario<=0)
+      {
+        printf("\nValor de salário Inválido !!\nForneça o salário : ");
+        scanf("%f",&rf.salario);
+      }
+      printf("\n------------------ENDEREÇO-----------------\n");
+      printf("\nRua : ");
+      setbuf(stdin,NULL);
+      fgets(rf.rua,40,stdin);
+      retirar_enter(rf.rua);
+      printf("\nBairro : ");
+      setbuf(stdin,NULL);
+      fgets(rf.bairro,30,stdin);
+      retirar_enter(rf.bairro);
+      do
+      {
+        printf("\nNúmero : ");
+        setbuf(stdin,NULL);
+        fgets(numero,20,stdin);
+        retirar_enter(numero);
+        if (validar_ramal(numero)!=1)
+          printf("\nForneça apenas números");
+      }while(validar_ramal(numero)!=1);
+
+      printf("\nNúmero : ");
+      setbuf(stdin,NULL);
+      fgets(numero,20,stdin);
+      retirar_enter(numero);
+      while(validar_ramal(numero)!=1)
+      {
+        printf("\nForneça apenas número !\nNúmero : ");
+        setbuf(stdin,NULL);
+        fgets(numero,20,stdin);
+        retirar_enter(numero);
+      }
+      rf.numero=atoi(numero);
+      printf("\nComplemento : ");
+      setbuf(stdin,NULL);
+      fgets(rf.complemento,30,stdin);
+      retirar_enter(rf.complemento);
+      printf("\nCidade :");
+      setbuf(stdin,NULL);
+      fgets(rf.cidade,40,stdin);
+      retirar_enter(rf.cidade);
+      printf("\nSigla do estado :");
+      setbuf(stdin,NULL);
+      fgets(aux,10,stdin);
+      retirar_enter(aux);
+      while(strlen(aux)!=2)
+      {
+        printf("\nA sigla é composta por 2 letras !");
+        printf("\nSigla do estado :");
+        setbuf(stdin,NULL);
+        fgets(aux,10,stdin);
+        retirar_enter(aux);
+      }
+      strcpy(rf.uf,aux);
+      printf("\nCEP :");
+      setbuf(stdin,NULL);
+      fgets(aux,10,stdin);
+      retirar_enter(aux);
+      while(strlen(aux)!=8)
+      {
+        printf("\nO CEP é composto de 8 dígitos !");
+        printf("\nCEP :");
+        setbuf(stdin,NULL);
+        fgets(aux,10,stdin);
+        retirar_enter(aux);
+      }
+      strcpy(rf.CEP,aux);
+      printf("\nEmail :");
+      setbuf(stdin,NULL);
+      fgets(rf.email,40,stdin);
+      fseek(a,0,SEEK_END);
+      fwrite(&rf,sizeof(funcionario),1,a);
+      fflush(a);
+
+      /*else
+        printf("\nID Repetido!!");*/
+      printf("\n---------------------------------------");
+      printf("\nDeseja Sair? 1-Sim  2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+      system("clear||cls");
+    }while(sair!=1);
+  }
+}
+void alterar_funcionario(FILE *a,FILE *ad, FILE *hfun)
+{
+  int sair,posicao,achou,cod,var;
+  char cp[11],mat[10],aux[20],data[15],nome[60];
+  funcionario rf;
+  departamento rd;
+  historico_funcionario hf;
+  /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\n-----------------------------------------------------------------------------\n");
+      printf("                       Alterar Dados do Funcionario                              ");
+      printf("\n-----------------------------------------------------------------------------\n");
+
+      printf("\nForneça a matricula:");
+      setbuf(stdin,NULL);
+      fgets(mat,10,stdin);
+      retirar_enter(mat);
+      posicao=pesquisar_funcionario(a,mat);
+      if(posicao!=-1)
+      {
+        fseek(a,0,SEEK_SET);
+        while(fread(&rf,sizeof(funcionario),1,a)==1)
+          if(strcmp(rf.matricula,mat)==0)
+          {
+            var=rf.id;
+            printf("\nFuncionario %s",rf.nome);
+            cod=rf.id_departamento;
+            strcpy(nome,rf.nome);
+          }
+          rf.id=var;
+          strcpy(rf.nome,nome);
+          //setbuf(stdin,NULL);
+          strcpy(rf.matricula,mat);
+
+          /*  setbuf(stdin,NULL);
+            printf("\nNome do Funcionario:");
+            fgets(rf.nome,60,stdin);
+            retirar_enter(rf.nome);
+            while(strlen(rf.nome)==0){
+                printf("\nO nome não pode estar vazio!!!");
+                printf("\nInforme o nome do funcionário :");
+                setbuf(stdin,NULL);
+                fgets(rf.nome,60,stdin);
+                retirar_enter(rf.nome);
+            }
+            setbuf(stdin,NULL); */
+          printf("\nData de nascimento:");
+          setbuf(stdin,NULL);
+          fgets(data,15,stdin);
+          retirar_enter(data);
+            //fgets(rf.data_nascimento,12,stdin);
+            //retirar_enter(rf.data_nascimento);
+          while(verificar_data(data)!=1)
+          {
+            printf("\nData Inválida !!!");
+            printf("\nForneça uma data válida :");
+            setbuf(stdin,NULL);
+            fgets(data,15,stdin);
+            retirar_enter(data);
+          }
+          strcpy(rf.data_nascimento,data);
+
+          printf("\nCPF:");
+          setbuf(stdin,NULL);
+          fgets(cp,12,stdin);
+          retirar_enter(cp);
+          while(validar_cpf(cp)==1)
+          {
+            printf("\nCPF inválido! Digite-o novamente : ");
+            setbuf(stdin,NULL);
+            fgets(cp,12,stdin);
+            retirar_enter(cp);
+          }
+          strcpy(rf.CPF,cp);
+          do
+          {
+            printf("\nDepartamentos Cadastrados\n");
+            printf("------------------------------------------\n");
+            printf("Código\tNome");
+            rewind(ad);/*posicionando no início do arquivo*/
+            while(fread(&rd,sizeof(departamento),1,ad)==1)
+              printf("\n%ld\t%s",rd.id,rd.nome);
+
+            printf("\n\nCódigo do departamento:");
+            scanf("%ld",&rf.id_departamento);
+            achou=pesquisar_departamento(ad,rf.id_departamento);
+            if(achou==-1)
+              printf("\nCódigo de Departamento Inexistente!!");
+          }while(achou==-1);
+
+          printf("\nSalário : ");
+          scanf("%f",&rf.salario);
+          while(rf.salario<=0)
+          {
+            printf("\nValor de salário Inválido !!\nInforme o salário : ");
+            scanf("%f",&rf.salario);
+          }
+          printf("\n-----------ENDEREÇO-----------\n");
+          printf("\nRua : ");
+          setbuf(stdin,NULL);
+          fgets(rf.rua,40,stdin);
+          retirar_enter(rf.rua);
+          setbuf(stdin,NULL);
+          printf("\nBairro : ");
+          fgets(rf.bairro,30,stdin);
+          retirar_enter(rf.bairro);
+          setbuf(stdin,NULL);
+          printf("\nNúmero : ");
+          setbuf(stdin,NULL);
+          fgets(aux,20,stdin);
+          retirar_enter(aux);
+          while(validar_ramal(aux)!=0)
+          {
+            printf("\nInforme apenas números !!\nNúmero : ");
+            setbuf(stdin,NULL);
+            fgets(aux,20,stdin);
+            retirar_enter(aux);
+          }
+          rf.numero=atoi(aux);
+          setbuf(stdin,NULL);
+          printf("\nComplemento : ");
+          fgets(rf.complemento,30,stdin);
+          retirar_enter(rf.complemento);
+          setbuf(stdin,NULL);
+          printf("\nCidade : ");
+          fgets(rf.cidade,40,stdin);
+          retirar_enter(rf.cidade);
+          setbuf(stdin,NULL);
+          printf("\nEstado : ");
+          fgets(aux,10,stdin);
+          retirar_enter(aux);
+          while(strlen(aux)!=2)
+          {
+            printf("\nSigla deve possuir 2 letras !");
+            printf("\nSigla estado : ");
+            setbuf(stdin,NULL);
+            fgets(aux,10,stdin);
+            retirar_enter(aux);
+          }
+          strcpy(rf.uf,aux);
+          setbuf(stdin,NULL);
+          printf("\nCEP :");
+          fgets(aux,20,stdin);
+          retirar_enter(aux);
+          while(strlen(aux)!=8)
+          {
+            printf("\nCEP deve possuir 8 dígitos !");
+            printf("\nCEP : ");
+            setbuf(stdin,NULL);
+            fgets(aux,10,stdin);
+            retirar_enter(aux);
+          }
+          strcpy(rf.CEP,aux);
+          setbuf(stdin,NULL);
+          printf("\nEmail :");
+          fgets(rf.email,40,stdin);
+          setbuf(stdin,NULL);
+          /*printf("\n\nPosição %d",posicao);*/
+          fseek(hfun,sizeof(historico_funcionario),SEEK_END);
+          hf.id_funcionario=rf.id;
+          hf.id_departamento=rf.id_departamento;
+          if(cod!=rf.id_departamento)
+          {
+            printf("\nInforme a data da mudança : ");
+            setbuf(stdin,NULL);
+            fgets(data,15,stdin);
+            retirar_enter(data);
+            while(verificar_data(data)!=1)
+            {
+              printf("\nData incorreta ! \nInforme novamente : ");
+              setbuf(stdin,NULL);
+              fgets(data,15,stdin);
+              retirar_enter(data);
+            }
+            strcpy(hf.data,data);
+              fseek(hfun,sizeof(historico_funcionario),SEEK_END);
+              fwrite(&hf,sizeof(historico_funcionario),1,hfun);
+              fflush(hfun);
+          }
+          /*posicionando no final do arquivo*/
+          fseek(a,sizeof(funcionario)*(posicao),SEEK_SET);
+          fwrite(&rf,sizeof(funcionario),1,a);
+          /*fseek(hfun,0,SEEK_SET);
+          fwrite(&rf,sizeof(historico_funcionario),1,hfun);*/
+          fflush(a);
+      }
+      else
+        printf("\nMatricula inexistente!!!");
+
+      printf("\n---------------------------------------");
+      printf("\n\nDeseja sair? 1-Sim 2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+    }while(sair!=1);
+  }
+   //system("PAUSE");
+   system("clear||cls");
+}
+void alterar_departamento(FILE *a,FILE *b,FILE *c)
+{
+  int sair,posicao;
+  long id;
+  char mat[10],data[15];
+  funcionario rf;
+  departamento rd;
+  historico_funcionario hfun;
+     /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\nForneça a matricula do funcionário :");
+      setbuf(stdin,NULL);
+      fgets(mat,10,stdin);
+      retirar_enter(mat);
+      posicao=pesquisar_funcionario(a,mat);
+      if(posicao!=-1)
+      {
+        printf("\n----------------------------------------------------------------\n");
+        printf("                    MUDANÇA DE DEPARTAMENTO                         ");
+        printf("\n----------------------------------------------------------------\n");
+        printf("\nDepartamentos Cadastrados\n\n");
+        printf("Código\tNome");
+        rewind(b);/*posicionando no início do arquivo*/
+        while(fread(&rd,sizeof(departamento),1,b)==1)
+        printf("\n%ld\t%s",rd.id,rd.nome);
+        rewind(a);
+        while(fread(&rf,sizeof(funcionario),1,a)==1)
+        {
+          if(strcmp(rf.matricula,mat)==0)
+          {
+            printf("\n\n%s está cadastrado(a) no departamento %ld",rf.nome,rf.id_departamento);
+            printf("\n\n\nForneça o novo departamento do(a) funcionário(a) %s :",rf.nome);
+            scanf("%ld",&id);
+            while(pesquisar_departamento(b,id)==-1)
+            {
+              printf("\nDepartamento Inexistente !!!\nInforme um departamento válido :");
+              scanf("%ld",&id);
+            }
+            rf.id_departamento=id;
+            //printf("\nDep novo : %d",rf.id_departamento);
+           /* printf("\nPosição %d",posicao);*/
+            fseek(c,0,SEEK_END);
+            hfun.id_funcionario=rf.id;
+            hfun.id_departamento=rf.id_departamento;
+            printf("\nInforme a data da mudança : ");
+            setbuf(stdin,NULL);
+            fgets(data,15,stdin);
+            retirar_enter(data);
+            while(verificar_data(data)!=1)
+            {
+              printf("\nData incorreta ! \nInforme novamente : ");
+              setbuf(stdin,NULL);
+              fgets(data,15,stdin);
+              retirar_enter(data);
+            }
+            strcpy(hfun.data,data);
+            fwrite(&hfun,sizeof(historico_funcionario),1,c);
+            fflush(c);
+            fseek(a,sizeof(funcionario)*(posicao),SEEK_SET);
+            fwrite(&rf,sizeof(funcionario),1,a);
+            fflush(a);
+            printf("\n\n\t\tMudança realizada com sucesso !");
+            printf("\n----------------------------------------------------------------\n");
+          }
+        }
+      }
+      else
+        printf("\nMatrícula inexistente!!!");
+      printf("\n---------------------------------------");
+      printf("\nDeseja sair ? 1 - Sim   2 - Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+    }while(sair!=1);
+  }
+  //system("PAUSE");
+  system("clear||cls");
+}
+void alterar_gerente(FILE *a,FILE *b,FILE *c)
+{
+  int sair,posicao;
+  long id,cod;
+  char mat[10];
+  funcionario rf;
+  departamento rd;
+  historico_departamento hd;
+  /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNão há nenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\n-------------------------------------------------------------------");
+      printf("\n\t\tALTERAÇÃO DE GERENTE");
+      printf("\n-------------------------------------------------------------------");
+      /*posicionando no início do arquivo*/
+      printf("\n-----DEPARTAMENTOS CADASTRADOS-----\n");
+      rewind(b);
+      while(fread(&rd,sizeof(departamento),1,b)==1)
+        printf("\n%ld\t%s",rd.id,rd.nome);
+
+      printf("\n\nForneça o ID do departamento:");
+      scanf("%ld",&id);
+      posicao=pesquisar_departamento(b,id);
+        if(posicao!=-1)
+        {
+          fseek(b,0,SEEK_SET);
+          while(fread(&rd,sizeof(departamento),1,b)==1)
+          {
+            if(rd.id==id)
+            {
+              rewind(a);
+              printf("\nFuncionários Cadastrados\n");
+              while(fread(&rf,sizeof(funcionario),1,a)==1)
+                printf("\n%ld\t%s",rf.id,rf.nome);
+
+              printf("\n\nID do novo gerente do departamento %s :",rd.nome);
+              scanf("%ld",&cod);
+              while(pesquisar_id_funcionario(a,cod)==-1)
+              {
+                printf("\nFuncionário Inexistente !!!");
+                printf("\nInforme novamente :");
+                scanf("%ld",&cod);
+              }
+              rd.id_gerente=cod;
+
+              fseek(c,0,SEEK_END);
+              hd.id_departamento=rd.id;
+              hd.id_gerente=rd.id_gerente;
+              printf("\nInforme a data da mudança : ");
+              setbuf(stdin,NULL);
+              fgets(hd.data,11,stdin);
+              retirar_enter(hd.data);
+              while(verificar_data(hd.data)!=1)
+              {
+                printf("\nData inválida ! \nForneça novamente : ");
+                setbuf(stdin,NULL);
+                fgets(hd.data,11,stdin);
+                retirar_enter(hd.data);
+              }
+
+              /*posicionando no final do arquivo*/
+              /*  fseek(a,sizeof(funcionario)*posicao,SEEK_SET);
+              fwrite(&rf,sizeof(funcionario),1,a);*/
+            }
+          }
+
+          fwrite(&hd,sizeof(historico_departamento),1,c);
+          fflush(c);
+        }
+        else
+          printf("\nDepartamento inexistente!!!");
+
+      printf("\n---------------------------------------");
+      printf("\n\nDeseja sair ? 1-Sim 2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1);
+        system("clear||cls");
+    }while(sair!=1);
+  }
+  //system("PAUSE");
+  system("clear||cls");
+}
+void consultar_funcionario(FILE *a, FILE *b)
+{
+  int sair,posicao;
+  //,pos=0,var
+  char mat[10];
+  funcionario rf;
+  departamento rd;
+  /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNão há nenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\n------------------------------------------------------------------");
+      printf("\n\t\tCONSULTA À FUNCIONÁRIO");
+      printf("\n------------------------------------------------------------------");
+      printf("\nForneça a matricula :");
+      setbuf(stdin,NULL);
+      fgets(mat,10,stdin);
+      retirar_enter(mat);
+      setbuf(stdin,NULL);
+      posicao=pesquisar_funcionario(a,mat);
+      if(posicao!=-1)
+      {
+
+          fseek(a,0,SEEK_SET);
+        /*rewind(a);*/
+        while(fread(&rf,sizeof(funcionario),1,a)==1)
+        {
+          if(strcmp(rf.matricula,mat)==0)
+          {
+            printf("\n------ DADOS DO FUNCIONÀRIO ------\n");
+            printf("\nCódigo %ld",rf.id);
+            printf("\nMatricula : %s",rf.matricula);
+            printf("\nNome : %s",rf.nome);
+            printf("\nData de Nascimento : %s",rf.data_nascimento);
+            printf("\nCPF : %s",rf.CPF);
+            printf("\nId Departamento : %ld",rf.id_departamento);
+            /*Mostrar nome do departamento*/
+            rewind(b);
+            while(fread(&rd,sizeof(departamento),1,b)==1)
+              if(rd.id==rf.id_departamento)
+                printf("\nDepartamento %s",rd.nome);
+            printf("\nSalário : %.2f",rf.salario);
+            printf("\nRua : %s",rf.rua);
+            printf("\nBairro : %s",rf.bairro);
+            printf("\nNumero : %d",rf.numero);
+            printf("\nComplemento : %s",rf.complemento);
+            printf("\nCidade : %s",rf.cidade);
+            printf("\nEstado : %s",rf.uf);
+            printf("\nCEP : %s",rf.CEP);
+            printf("\nEmail : %s",rf.email);
+
+          }
+        }
+      }
+      else
+        printf("\nMatricula inexistente!!!");
+      printf("\n---------------------------------------");
+      printf("\nDeseja sair ? 1-Sim   2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+    }while(sair!=1);
+  }
+  system("clear||cls");
+  //system("PAUSE");
+}
+void folha_pagamento(FILE *a)
+{
+  int i;
+  funcionario rf;
+  printf("\n---------------------------------------------------------------------------------------------\n");
+  printf("                                       FOLHA DE PAGAMENTO                                        ");
+  printf("\n---------------------------------------------------------------------------------------------\n");
+  printf("\nMatricula\t\tNome\t\t\t\t\tSalario");
+  fseek(a,0,SEEK_SET);
+  while(fread(&rf,sizeof(funcionario),1,a)==1)
+    printf("\n\n%s\t\t\t%s\t\t\t\t\t%.2f",rf.matricula,rf.nome,rf.salario);
+  printf("\n\n\n---------------------------------------------------------------------------------------------\n\n");
+     //system("PAUSE");
+}
+void alterar_salario(FILE *a ,FILE *b)
+{
+  int posicao,sair,flag;
+  long id;
+  unsigned short int mes,ano;
+  char mat[10],aux[15];
+  float salarioNovo;
+  funcionario rf;
+  historico_salario hs;
+  /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  nímero de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNão há nenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      printf("\n---------------------------------------------------------------\n");
+      printf("\t\tALTERAÇÃO DE SALÁRIO");
+      printf("\n---------------------------------------------------------------");
+      printf("\nForneça a matricula do(a) funcionario(a) :");
+      setbuf(stdin,NULL);
+      fgets(mat,10,stdin);
+      retirar_enter(mat);
+      posicao=pesquisar_funcionario(a,mat);
+      if(pesquisar_funcionario(a,mat)!=-1)
+      {
+        fseek(a,sizeof(funcionario)*posicao,SEEK_SET);
+        while(fread(&rf,sizeof(funcionario),1,a)==1)
+          if(strcmp(rf.matricula,mat)==0)
+          {
+            printf("\nNovo salário do funcionário(a) %s:",rf.nome);
+            scanf("%f",&rf.salario);
+            /*printf("\nSalario = %.2f",rf.salario);*/
+            salarioNovo=rf.salario;
+            id=rf.id;
+            /* rewind(hs); */
+            fseek(b,sizeof(historico_salario),SEEK_END);
+            /*while(fread(&hist,sizeof(historico_salario),1,hs)==1){*/
+            /* if(hist.id_funcionario==id){*/
+            //   printf("\nID Funcionário = %ld",id);
+            do
+            {
+              flag=0;
+              printf("\nMês do aumento :");
+              setbuf(stdin,NULL);
+              fgets(aux,15,stdin);
+              retirar_enter(aux);
+              mes=atoi(aux);
+              if(strlen(aux)<1 || strlen(aux)>2 || mes<1 || mes>12)
+              {
+                  printf("\nMês Inválido !!!");
+                  flag=1;
+              }
+            }while(flag==1);
+            hs.mes=mes;
+            do
+            {
+              flag=0;
+              printf("\nAno do aumento :");
+              setbuf(stdin,NULL);
+              fgets(aux,15,stdin);
+              retirar_enter(aux);
+              ano=atoi(aux);
+              if(strlen(aux)!=4 || ano<1960)
+              {
+                printf("\nAno Inválido !!!");
+                flag=1;
+              }
+            }while(flag==1);
+            hs.id_funcionario=id;
+            hs.ano=ano;
+            hs.salario=rf.salario;
+            fseek(b,0,SEEK_END);
+            fwrite(&hs,sizeof(historico_salario),1,b);
+            fflush(b);
+            fseek(a,sizeof(funcionario)*(posicao),SEEK_SET);
+              fwrite(&rf,sizeof(funcionario),1,a);
+              fflush(a);
+              //return 0;
+              printf("\nSalário modificado com sucesso !!!");
+
+          }
+      }
+      else
+        printf("\nMatrícula Inexistente !!!");
+
+
+      printf("\n---------------------------------------");
+      printf("\nDeseja sair ? 1-Sim 2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+    }while(sair!=1);
+  }
+  //system("PAUSE");
+  system("clear||cls");
+}
+void relatorio_funcionarios_departamento(FILE *a,FILE *b)
+{
+  int sair; //posicao=0,
+  long cod;
+  float soma;
+  funcionario rf;
+  departamento rd;
+  /*verificando se o arquivo está vazio*/
+  fseek(a,0,SEEK_END);
+  /* ftell retorna o número de bytes do início do arquivo
+  até a posição corrente. Com o ponteiro do arquivo no final do mesmo,
+  a expressão ftell(ad)/sizeof(departamento) representa o
+  número de registros do arquivo*/
+  if(ftell(a)/sizeof(funcionario)==0)
+    printf("\n\nNão há nenhum funcionário cadastrado!!\n\n");
+  else
+  {
+    do
+    {
+      // printf("\nForneça o código do departamento :");
+      // scanf("%d",&cod);
+      // posicao=pesquisar_departamento(b,cod);
+      //if(posicao==-1)
+      //       printf("\nDepartamento não cadastrado !!!");
+      // else{
+      fseek(b,0,SEEK_SET);
+      while(fread(&rd,sizeof(departamento),1,b)==1)
+      {
+        cod=rd.id;
+        printf("\n---------------------------------------------------------\n");
+        printf("\n           Código do departamento : %ld",rd.id);
+        printf("\n           Nome do departamento : %s",rd.nome);
+        printf("\n---------------------------------------------------------\n");
+        printf("\nMatricula\tNome\t\t\tSalário\n");
+        fseek(a,0,SEEK_SET);
+        soma=0;
+        while(fread(&rf,sizeof(funcionario),1,a)==1)
+          if(rf.id_departamento==cod)
+          {
+            printf("\n%s",rf.matricula);
+            printf("\t\t%s",rf.nome);
+            printf("\t\t\t%.2f",rf.salario);
+            soma+=rf.salario;
+          }
+        printf("\n\n\nTotal da folha do departamento %s : %.2f",rd.nome,soma);
+        printf("\n\n---------------------------------------------------------\n");
+      }
+
+      /*rewind(a);*/
+   // }
+      printf("\n---------------------------------------");
+      printf("\nDeseja sair ?  1-Sim 2-Não : ");
+      scanf("%d",&sair);
+      if(sair!=1)
+        system("clear||cls");
+    }while(sair!=1);
+  }
+  //getchar();
+  //printf("\nPressione qualquer tecla . . .");
+  //scanf("c");
+  system("clear||cls");
+}
+void historico_salario_periodo(FILE *a,FILE *b)
+{
+  int sair;
+  long id;
+  unsigned short int mesI,mesF,anoI,anoF;
+  char mat[10],name[60];
+  funcionario rf;
+  historico_salario hs;
+  do
+  {
+    printf("\nForneça a matricula do funcionário : ");
+    setbuf(stdin,NULL);
+    fgets(mat,10,stdin);
+    retirar_enter(mat);
+    while(pesquisar_funcionario(a,mat)==-1)
+    {
+      printf("\nMatricula Inexistente !!!\nForneça uma matricula : ");
+      setbuf(stdin,NULL);
+      fgets(mat,10,stdin);
+      retirar_enter(mat);
+    }
+    printf("\n------------------------------------------------------------------------");
+    printf("\n\t\t\tHISTÓRICO DE SALÁRIO");
+    printf("\n------------------------------------------------------------------------");
+    printf("\nMês início : ");
+    scanf("%hu",&mesI);
+    while(mesI<1 || mesI >12)
+    {
+        printf("\nMÊS INVÁLIDO !");
+        printf("\nMês início : ");
+        scanf("%hu",&mesI);
+    }
+    printf("\nMês Final : ");
+    scanf("%hu",&mesF);
+    while(mesF<1 || mesF >12)
+    {
+        printf("\nMÊS INVÁLIDO !");
+        printf("\nMês Final : ");
+        scanf("%hu",&mesF);
+    }
+    printf("\nAno início : ");
+    scanf("%hu",&anoI);
+    while(anoI<1960)
+    {
+        printf("\nANO INVÁLIDO !");
+        printf("\nAno início : ");
+        scanf("%hu",&anoI);
+    }
+    printf("\nAno Final : ");
+    scanf("%hu",&anoF);
+    rewind(a);
+    while(fread(&rf,sizeof(funcionario),1,a)==1)
+      if(strcmp(rf.matricula,mat)==0)
+      {
+        id=rf.id;
+        strcpy(name,rf.nome);
+        //  printf("\nPassei");
+      }
+    printf("\n-----------------------------------------------------------------------------------\n");
+    printf("\n\tHISTÓRICO SALÁRIO ENTRE %hu/%hu E %hu/%hu",mesI,anoI,mesF,anoF);
+    printf("\n\t\tFuncionário(a) %s \n",name);
+    printf("\n-----------------------------------------------------------------------------------\n");
+    printf("\n\tMês   Ano\tSalário");
+    rewind(b);
+    while(fread(&hs,sizeof(historico_salario),1,b)==1)
+    {
+
+      // printf("\nTo aqui");
+      // printf("\nCheguei");
+      // printf("\nID %d",id);
+      // printf("\nid_funci %d",hs.id_funcionario);
+      if(hs.id_funcionario==id)
+      {
+        // printf("\nAqui tambm");
+        /*if(((hs.mes-mesI)>=0) && ((hs.ano-anoI)>=0) && ((hs.mes-mesF)<=0) && ((hs.ano-anoF)<=0))
+        printf("\n%d / %d  Salário = %.2f",hs.mes,hs.ano,hs.salario);*/
+        if(hs.ano>=anoI && hs.ano<=anoF)
+        {
+          /*if(hs.mes>=mesI && hs.mes<=mesF)*/
+          //esse     if(hs.ano<anoI || hs.ano==anoI && hs.mes<mesI || hs.ano>anoF || hs.ano==anoF && hs.mes>mesF)
+          if(hs.ano==anoI && hs.mes>=mesI || hs.ano==anoF && hs.mes<=mesF || hs.ano>anoI && hs.ano<anoF )
+            printf("\n\t%hu / %hu\t%.2f",hs.mes,hs.ano,hs.salario);
+          //printf("\nNão tem nada");
+          //printf("\n%d/%d   Salário = %.2f",hs.mes,hs.ano,hs.salario);
+          //printf("\nCheguei");
+
+        }
+      }
+    }
+    printf("\n------------------------------------------------------------------------------------\n");
+    printf("\n\n\n---------------------------------------");
+    printf("\nDeseja sair ? 1-Sim  2-Não : ");
+    scanf("%d",&sair);
+    if(sair!=1)
+      system("clear||cls");
+  }while(sair!=1);
+  system("clear||cls");
+}
+void gerente_departamento(FILE *a,FILE *b,FILE *c)
+{
+    int sair,achou;
+    long cod,id;
+    funcionario rf;
+    departamento rd;
+    historico_departamento hd;
+    do
+    {
+      do
+      {
+        printf("\nDepartamentos Cadastrados\n");
+        printf("Código\tNome");
+        rewind(b);/*posicionando no início do arquivo*/
+        while(fread(&rd,sizeof(departamento),1,b)==1)
+          printf("\n%ld\t%s",rd.id,rd.nome);
+        printf("\nForneça o código do departamento:");
+        scanf("%ld",&cod);
+        achou=pesquisar_departamento(b,cod);
+        if(achou==-1)
+          printf("\nCódigo de Departamento Inexistente!!");
+        else
+        {
+          fseek(b,sizeof(departamento)*achou,SEEK_SET);/*posicionando no início do arquivo*/
+          fread(&rd,sizeof(departamento),1,b);
+          printf("\n-----------------------------------------------------------------------\n");
+          printf("\tHistórico Gerentes do departamento %s",rd.nome);
+          printf("\n-----------------------------------------------------------------------\n");
+          rewind(c);/*posicionando no início do arquivo*/
+          while(fread(&hd,sizeof(historico_departamento),1,c)==1)
+            if(hd.id_departamento==cod)
+            {
+              id=hd.id_gerente;
+              rewind(a);/*posicionando no início do arquivo*/
+              while(fread(&rf,sizeof(funcionario),1,a)==1)
+                if(rf.id==id)
+                {
+                  printf("\n\nMatrícula : %s",rf.matricula);
+                  printf("\nNome : %s",rf.nome);
+                  printf("\nData de Nascimento : %s",rf.data_nascimento);
+                  printf("\nCPF : %s",rf.CPF);
+                  printf("\nId Departamento : %ld",rf.id_departamento);
+                  printf("\nSalário : %.2f",rf.salario);
+                  printf("\nRua : %s",rf.rua);
+                  printf("\nBairro : %s",rf.bairro);
+                  printf("\nNúmero : %d",rf.numero);
+                  printf("\nComplemento : %s",rf.complemento);
+                  printf("\nCidade : %s",rf.cidade);
+                  printf("\nUF : %s",rf.uf);
+                  printf("\nCEP : %s",rf.CEP);
+                  printf("\nEmail : %s",rf.email);
+                  printf("\n_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-\n");
+                }
+            }
+        }
+      }while(achou==-1);
+      printf("\n---------------------------------------");
+      printf("\n\nDeseja sair ?  1-Sim  2-Não :");
+      scanf("%d",&sair);
+      if(sair!=1)
+      system("clear||cls");
+
+    }while(sair!=1);
+  system("clear||cls");
+}
+
+/**-------------------------------------------------------*/
+int main()
+{
+  FILE *af;
+  FILE *ad;
+  FILE *hfun;
+  FILE *hdep;
+  FILE *hsal;
+  int opcao,upDep=-1;
+  setlocale(LC_ALL,"portuguese");
+  af = fopen("funcionario.dat","rb+");
+  ad = fopen("departamento.dat","rb+");
+  hfun = fopen("hfun.dat","rb+");
+  hdep = fopen("hdep.dat","rb+");
+  hsal = fopen("hsal.dat","rb+");
+  if (ad==NULL)
+    ad=fopen("departamento.dat","wb+");
+  if (ad==NULL)
+  {
+    printf("\nErro na abertura do arquivo");
+  }
+  else
+    af=fopen("funcionario.dat","rb+");
+  if(af==NULL)
+  {
+    af=fopen("funcionario.dat","wb+");
+  }
+  if(af==NULL)
+  {
+    printf("\nErro na abertura do arquivo");
+  }
+  else
+  {
+    hfun=fopen("hfun.dat","rb+");
+  }
+  if(hfun==NULL){
+    hfun=fopen("hfun.dat","wb+");
+  }
+  if(hfun==NULL){
+    printf("\nErro na abertura do arquivo");
+  }
+  else
+  {
+    hdep=fopen("hdep.dat","rb+");
+  }
+  if(hdep==NULL){
+    hdep=fopen("hdep.dat","wb+");
+  }
+  if(hdep==NULL){
+    printf("\nErro na abetura do arquivo");
+  }
+  else
+  {
+    hsal=fopen("hsal.dat","rb+");
+  }
+  if(hsal==NULL){
+    hsal=fopen("hsal.dat","wb+");
+  }
+  if(hsal==NULL){
+    printf("\nErro na abertura do arquivo");
+  }
+  else
+    do
+    {
+      printf("\n=============================================================\n");
+      printf("\t\tCONTROLE DE FUNCIONÁRIOS");
+      printf("\n=============================================================\n");
+      printf("\n\t1 - Cadastro de Departamento");
+      printf("\n\t2 - Cadastro de Funcionário");
+      printf("\n\t3 - Alterar Funcionário");
+      printf("\n\t4 - Alterar Departamento Funcionário");
+      printf("\n\t5 - Alterar o Gerente de um Funcionário");
+      printf("\n\t6 - Consulta Funcionário Matrícula");
+      printf("\n\t7 - Gerar Folha de Pagamento");
+      printf("\n\t8 - Alterar o Salário de um Funcionário");
+      printf("\n\t9 - Relatório de funcionários por departamento");
+      printf("\n\t10 - Histórico salário em um período");
+      printf("\n\t11 - Gerente de um departamento");
+      printf("\n\t12 - SAIR");
+      printf("\n\n  Informe sua opção : ");
+      scanf("%d",&opcao);
+      printf("\n-------------------------------------------------------------\n");
+      system("clear||cls");
+
+      switch(opcao)
+      {
+        case 1:
+          cadastrar_departamento(af,ad,hdep);
+          break;
+        case 2:
+          cadastrar_funcionario(af,ad);
+          break;
+        case 3:
+          alterar_funcionario(af,ad,hfun);
+          break;
+        case 4:
+          alterar_departamento(af,ad,hfun);
+          break;
+        case 5:
+          alterar_gerente(af,ad,hdep);
+          break;
+        case 6:
+          consultar_funcionario(af,ad);
+          break;
+        case 7:
+          folha_pagamento(af);
+          break;
+        case 8:
+          alterar_salario(af,hsal);
+          break;
+        case 9:
+          relatorio_funcionarios_departamento(af,ad);
+          break;
+        case 10:
+          historico_salario_periodo(af,hsal);
+          break;
+        case 11:
+          gerente_departamento(af,ad,hdep);
+          break;
+      }
+    }while(opcao!=12);
+    printf("\n\n-------------- ATÉ A PRÓXIMA ----------------\n\n");
+  fclose(af);
+  fclose(ad);
+  fclose(hfun);
+  fclose(hdep);
+  fclose(hsal);
+return 0;
+}
+

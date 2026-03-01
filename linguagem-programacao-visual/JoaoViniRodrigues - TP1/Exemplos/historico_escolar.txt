@@ -1,0 +1,32 @@
+Histórico Escolar
+Notas do 1º Semestre
+Disciplina ; Nota
+Biologia ; 8.5
+Matemática ; 9.5
+Física ; 8.0
+Química ; 7.0
+Inglês ; 7.5
+
+Notas do 2º Semestre
+Disciplina ; Nota
+Biologia ; 6.5
+Matemática ; 3.5
+Física ; 4.0
+Química ; 5.0
+Inglês ; 4.5
+
+Notas do 3º Semestre
+Disciplina ; Nota
+Biologia ; 9.5
+Matemática ; 8.5
+Física ; 2.0
+Química ; 6.0
+Inglês ; 10
+
+Notas do 4º Semestre
+Disciplina ; Nota
+Biologia ; 9.5
+Matemática ; 7.5
+Física ; 8.5
+Química ; 8
+Inglês ; 8

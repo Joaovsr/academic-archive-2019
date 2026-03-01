@@ -1,0 +1,104 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:p="http://primefaces.org/ui">
+
+<ui:composition template="/_template.xhtml">
+	<h:outputScript name="jsf.js" library="javax.faces" target="head"></h:outputScript>
+	<ui:define name="corpo">
+		<h:form id="cadastro">
+				<p:messages styleClass="erros" />
+		
+			<p:tabView>
+				<p:tab title="Dados do Paciente">
+
+					<h2>Paciente cadastro</h2>
+					<p:fieldset legend="Dados do paciente">
+						<h:outputLabel value="Nome:" for="nome"></h:outputLabel>
+						<p:inputText id="nome" value="#{pacienteBean.paciente.nome}"></p:inputText>
+
+						<h:outputLabel value="CPF:" for="cpf"></h:outputLabel>
+						<p:inputMask id="cpf" value="#{pacienteBean.paciente.cpf}"
+							mask="999.999.999-99">
+							<f:validator validatorId="validaCPF"></f:validator>
+						</p:inputMask>
+
+						<h:outputLabel value="Telefone:" for="telefone"></h:outputLabel>
+						<p:inputMask id="telefone"
+							value="#{pacienteBean.paciente.telefone}" mask="99 9-99999999"></p:inputMask>
+
+						<h:outputLabel value="Endereço:" for="endereco"></h:outputLabel>
+						<p:inputText id="endereco"
+							value="#{pacienteBean.paciente.endereco}"></p:inputText>
+
+						<h:outputLabel value="Sexo:" for="sexo"></h:outputLabel>
+						<p:inputText id="sexo" value="#{pacienteBean.paciente.sexo}"></p:inputText>
+
+						<h:outputLabel value="Data de Nascimento:" for="dataNasc"></h:outputLabel>
+						<p:calendar id="dataNasc"
+							value="#{pacienteBean.paciente.dataNasc.time}"
+							pattern="dd/MM/yyyy"></p:calendar>
+					</p:fieldset>
+				</p:tab>
+				<p:tab title="Dados de atendimento">
+					<p:fieldset legend="Dados do atendimento">
+
+						<p:outputLabel value="Data:" for="dataNasc"></p:outputLabel>
+						<p:calendar id="data"
+							value="#{pacienteBean.atendimento.data.time}"
+							pattern="dd/MM/yyyy"></p:calendar>
+
+						<h:outputLabel value="Receita:" for="receita"></h:outputLabel>
+						<p:inputText id="receita"
+							value="#{pacienteBean.atendimento.receita}"></p:inputText>
+
+						<h:outputLabel value="Recomendações:" for="recomendacoes"></h:outputLabel>
+						<p:inputText id="recomendacoes"
+							value="#{pacienteBean.atendimento.recomendacoes}"></p:inputText>
+
+
+						<p:outputLabel value="Medico" for="medicos"></p:outputLabel>
+						<p:selectOneMenu id="medicos" value="#{pacienteBean.idMedico}">
+							<f:selectItems value="#{medicoBean.medicos}" var="medico"
+								itemValue="#{medico.id}" itemLabel="#{medico.nome}" />
+						</p:selectOneMenu>
+
+						<h:commandButton action="#{pacienteBean.guardaAtendimento}"
+							value="Guardar Atendimento" render=":atendimento" />
+					</p:fieldset>
+					<h:dataTable value="#{pacienteBean.paciente.atendimentos}"
+						var="atendimento" styleClass="dados" rowClasses="impar,par">
+
+						<h:column>
+							<f:facet name="header">Medico:</f:facet>
+					#{atendimento.medico.nome}
+				</h:column>
+
+						<h:column>
+							<f:facet name="header">Data:</f:facet>
+					#{atendimento.data.time}
+				</h:column>
+
+						<h:column>
+							<f:facet name="header">Receita:</f:facet>
+					#{atendimento.receita}
+				</h:column>
+
+						<h:column>
+							<f:facet name="header">Recomendações:</f:facet>
+					#{atendimento.recomendacoes}
+				</h:column>
+					</h:dataTable>
+				</p:tab>
+			</p:tabView>
+
+			<h:commandButton value="Gravar Paciente"
+				action="#{pacienteBean.gravar}">
+				<f:ajax execute="@form" render=":cadastro :atendimento"></f:ajax>
+			</h:commandButton>
+
+		</h:form>
+	</ui:define>
+</ui:composition>
+</html>

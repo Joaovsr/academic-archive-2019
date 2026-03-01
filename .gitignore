@@ -1,0 +1,49 @@
+# --- Linguagem Java ---
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+# Pastas de build comuns em Java (Maven/Gradle/NetBeans)
+bin/
+build/
+target/
+dist/
+nbproject/private/
+nbbuild/
+nbdist/
+
+# --- Linguagem C ---
+*.o
+*.obj
+*.exe
+*.out
+*.app
+# Arquivos de depuração
+*.dSYM/
+
+# --- Web (Arquivos Temporários) ---
+node_modules/
+.npm
+*.log
+.DS_Store
+Thumbs.db
+
+# --- Ambientes de Desenvolvimento (IDEs) ---
+.vscode/
+.idea/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+.nb-gradle/
+
+# --- Documentação e Binários ---
+*.pdf
+*.zip
+*.rar
+*.7z
+*.tar.gz
+*.docx
