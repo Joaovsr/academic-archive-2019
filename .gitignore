@@ -41,9 +41,7 @@ Thumbs.db
 .nb-gradle/
 
 # --- Documentação e Binários ---
-*.pdf
 *.zip
 *.rar
 *.7z
 *.tar.gz
-*.docx
